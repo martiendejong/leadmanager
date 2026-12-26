@@ -1,0 +1,44 @@
+[
+ {
+  "clientId": "00000000-0000-0000-0000-00000000d3a0",
+  "clientName": "Demo Klant B.V.",
+  "engagementCategory": "Active",
+  "services": [
+   {
+    "id": "11111111-1111-1111-1111-111111111111",
+    "clientId": "00000000-0000-0000-0000-00000000d3a0",
+    "kind": "WebsiteManagement",
+    "status": "Active",
+    "name": "Hosting en beheer demo.example",
+    "startDate": "2026-11-01T00:00:00Z",
+    "endDate": null,
+    "monthlyAmount": 45.0,
+    "billingInterval": "Monthly",
+    "billingAmount": 45.0,
+    "vatRate": null,
+    "paidUntil": null,
+    "freeUntil": null,
+    "sourceRef": "demo:monthly"
+   },
+   {
+    "id": "22222222-2222-2222-2222-222222222222",
+    "clientId": "00000000-0000-0000-0000-00000000d3a0",
+    "kind": "Development",
+    "status": "Active",
+    "name": "Demo intake workshop",
+    "startDate": "2026-12-10T00:00:00Z",
+    "endDate": null,
+    "monthlyAmount": null,
+    "billingInterval": "OneOff",
+    "billingAmount": 800.0,
+    "vatRate": null,
+    "paidUntil": null,
+    "freeUntil": null,
+    "sourceRef": "demo:oneoff"
+   }
+  ],
+  "contracts": [],
+  "concepts": [],
+  "billing": {}
+ }
+]
