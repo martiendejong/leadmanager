@@ -88,6 +88,28 @@ public class McpServerTests : IDisposable
         return Parse(text).GetProperty("id").GetGuid();
     }
 
+    [Fact]
+    public async Task SetLeadInsight_FillsWhyNeedsAndProductFit_AndRejectsUnknownProducts()
+    {
+        var (_, key) = SeedUserWithKey("agent@example.test");
+        var id = await CreateLead(key);
+
+        var (text, isError) = await Tool(key, "set_lead_insight", new
+        {
+            lead_id = id, why_lead = "Asked for the subsidy check, wants less admin.", needs = "Less time on quotes and mail.",
+            product_fit = new[] { new { product = "werkteam", reason = "Quotes and mail take most of the week." } },
+        });
+        Assert.False(isError, text);
+
+        var lead = Parse((await Tool(key, "get_lead", new { parent_id = id })).text);
+        var data = lead.GetProperty("details").GetProperty("untrusted_data");
+        Assert.Equal("Asked for the subsidy check, wants less admin.", data.GetProperty("why_lead").GetString());
+        Assert.Equal("Less time on quotes and mail.", data.GetProperty("needs").GetString());
+
+        var bad = await Tool(key, "set_lead_insight", new { lead_id = id, product_fit = new[] { new { product = "nonsense", reason = "no such product" } } });
+        Assert.True(bad.isError);
+    }
+
     // ---- authentication -----------------------------------------------------------------------------
 
     [Fact]

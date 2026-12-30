@@ -24,7 +24,7 @@ public class LeadManagerMcpController : McpControllerBase
 {
     private static readonly HashSet<string> KnownTools = new()
     {
-        "search_leads", "find_by_email_or_domain", "get_lead", "create_lead", "log_interaction",
+        "search_leads", "find_by_email_or_domain", "get_lead", "create_lead", "set_lead_insight", "log_interaction",
         "add_next_action", "complete_next_action", "next_actions_today", "add_contact", "link_item",
         "start_lead_hunt", "get_lead_hunt", "list_organizations",
         "list_services", "upsert_service", "list_invoices", "add_invoice", "invoicing_due",
@@ -92,6 +92,26 @@ public class LeadManagerMcpController : McpControllerBase
                   city = Str("City"), phone = Str("Phone number"), email = Str("Company e-mail address"), source = Str("Where this lead comes from"),
                   organization = Str("Organisation the lead belongs to (id, slug or name). Required when you are a member of several; see list_organizations.") },
             "name"),
+        Tool("set_lead_insight",
+            "Fill in the insight of a lead: why it is a lead (why_lead), what the business needs (needs) and which of our products can help (product_fit). These feed the lead page and the demo ideas. Only the fields you pass change. An empty product_fit means assessed, no clear fit.",
+            new
+            {
+                lead_id = ParentIdSchema,
+                why_lead = Str("Why this is a lead, max 1000 characters"),
+                needs = Str("What the business needs, in its own words where possible, max 1000 characters"),
+                product_fit = new
+                {
+                    type = "array",
+                    description = "At most four of our products that can help",
+                    items = new
+                    {
+                        type = "object",
+                        properties = new { product = Str("Product key, for example coachos, werkteam, mail, meet, custom"), reason = Str("Why it fits, 3 to 300 characters"), evidence_quote = Str("A short quote that supports it (optional)"), source_url = Str("Where the quote comes from (optional)") },
+                        required = new[] { "product", "reason" },
+                    },
+                },
+            },
+            "lead_id"),
         Tool("log_interaction",
             "Record a conversation: a call, mail, WhatsApp message, meeting or note. A first outbound touch moves a new lead to Contacted.",
             new
@@ -330,6 +350,34 @@ public class LeadManagerMcpController : McpControllerBase
                             : (Serialize(new { action = row.Action, id = row.LeadId, name = row.Name }), false);
                     }
                     return Present(result);
+                }
+
+                case "set_lead_insight":
+                {
+                    var leadId = ArgGuid(args, "lead_id");
+                    if (leadId == null) return ("lead_id is required", true);
+                    List<ProductFitDto>? fit = null;
+                    if (args.TryGetProperty("product_fit", out var fitEl) && fitEl.ValueKind == JsonValueKind.Array)
+                    {
+                        fit = new List<ProductFitDto>();
+                        foreach (var e in fitEl.EnumerateArray())
+                        {
+                            if (e.ValueKind != JsonValueKind.Object) continue;
+                            fit.Add(new ProductFitDto(ArgStr(e, "product") ?? "", ArgStr(e, "reason") ?? "", ArgStr(e, "evidence_quote"), ArgStr(e, "source_url")));
+                        }
+                    }
+                    var patch = new PatchLeadProfileDto(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                        WhyLead: ArgStr(args, "why_lead"), Needs: ArgStr(args, "needs"), ProductFit: fit);
+                    var sp = _services;
+                    var search = sp?.GetService(typeof(Services.SearchService)) as Services.SearchService;
+                    var cfg = sp?.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration;
+                    var channel = sp?.GetService(typeof(Services.Enrichment.EnrichmentChannel)) as Services.Enrichment.EnrichmentChannel;
+                    // PatchProfile touches none of these services; fall back to inert ones when the host did not pass a provider.
+                    search ??= new Services.SearchService(new HttpClient(), Microsoft.Extensions.Logging.Abstractions.NullLogger<Services.SearchService>.Instance);
+                    cfg ??= new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
+                    channel ??= new Services.Enrichment.EnrichmentChannel();
+                    return Present(await As(new LeadsController(_db, search, cfg, channel), userId).PatchProfile(leadId.Value, patch));
                 }
 
                 case "log_interaction":

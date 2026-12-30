@@ -31,6 +31,7 @@ deactivated user is rejected. A JWT from the login page is not a valid MCP token
 | `find_by_email_or_domain` | Who is this? Email address or domain to lead or client (also finds contacts) |
 | `get_lead` | Everything about one lead or client: details, contacts, open actions, links, recent history. A lead also carries `whyLead` (why it is a lead), `needs` (what the business needs, each with a quote from its own pages) and `productFit` (which of our products can help: product key, reason, evidence quote, source URL; an empty list means no clear fit, null means not assessed) |
 | `create_lead` | Create a lead, or return the existing one if the website domain is already known within the organisation (safe to repeat). `organization` is required when you are a member of several |
+| `set_lead_insight` | Fill in `why_lead`, `needs` and `product_fit` of a lead (product key, reason, optional evidence quote and source URL; an empty list means assessed, no clear fit). Only the fields you pass change; they feed the lead page and the demo ideas |
 | `log_interaction` | Record an interaction (call, email, WhatsApp, meeting, note); `source_ref` makes it idempotent |
 | `add_next_action` | Plan a next step; appears on the Today list when it is due |
 | `complete_next_action` | Tick off an action |
